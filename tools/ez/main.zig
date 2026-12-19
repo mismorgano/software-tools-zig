@@ -1,7 +1,7 @@
 const std = @import("std");
 const Io = std.Io;
 
-const ez = @import("ez");
+const ez = @import("tlib");
 
 pub fn main(init: std.process.Init) !void {
     // Prints to stderr, unbuffered, ignoring potential errors.
