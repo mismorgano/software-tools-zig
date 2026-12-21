@@ -88,11 +88,18 @@ pub fn main(init: std.process.Init) !void {
             input_mode = true;
         } else if (isCommand(line, "p")) {
             try stdout_writer.print("{s}\n", .{lines[current_line]});
-        } else if (mem.startsWith(u8, line, "w")) { // save
-
-            const path = mem.trimStart(u8, line[1..], " ");
-
-            if (path.len == 0 or mem.eql(u8, line[1..], path)) {
+        } else if (isCommand(line, "d")) { // delete
+            if (count_line > 0) {
+                for (current_line..count_line) |i| {
+                    lines[i] = lines[i + 1];
+                }
+                if (current_line == count_line) {
+                    current_line -= 1;
+                    count_line -= 1;
+                } else {
+                    count_line -= 1;
+                }
+            } else {
                 try stdout_writer.print("?\n", .{});
             }
         } else if (mem.startsWith(u8, line, "w")) { // save
