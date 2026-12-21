@@ -51,7 +51,7 @@ pub fn main(init: std.process.Init) !void {
             var file_reader: Io.File.Reader = .init(file, io, &file_buffer);
             const file_r = &file_reader.interface;
             while (file_r.takeDelimiterExclusive('\n')) |line| {
-                _ = try file_r.take(1); // ignore '\n'
+                _ = file_r.take(1) catch null; // ignore '\n' if exist if not ignore error.EndOfStream
                 current_line += 1;
                 count_line += 1;
                 lines[current_line] = try arena.dupe(u8, line);
@@ -94,21 +94,30 @@ pub fn main(init: std.process.Init) !void {
 
             if (path.len == 0 or mem.eql(u8, line[1..], path)) {
                 try stdout_writer.print("?\n", .{});
-                try stdout_writer.flush();
-                continue;
             }
-            const file = try Io.Dir.createFile(Io.Dir.cwd(), io, path, .{ .exclusive = false });
-            defer file.close(io);
+        } else if (mem.startsWith(u8, line, "w")) { // save
+            // it could start with w but not be w command like: white and should not be accepted as w command
+            var path = mem.trimStart(u8, line[1..], " ");
 
-            var buffer: [MAX_LINE_LEN]u8 = undefined;
-            var writer = file.writer(io, &buffer);
-            const w = &writer.interface;
+            if ((path.len == 0 and filename == null) or (mem.eql(u8, line[1..], path) and path.len > 0)) {
+                // show message only if w and not file or default filename, or when only starts with w but not w command like white
+                try stdout_writer.print("?\n", .{});
+            } else {
+                // here path is empty or has a value
+                if (path.len == 0 and filename != null) path = filename.?;
+                const file = try Io.Dir.createFile(Io.Dir.cwd(), io, path, .{ .exclusive = false });
+                defer file.close(io);
 
-            for (1..count_line + 1) |i| {
-                try w.print("{s}\n", .{lines[i]});
+                var buffer: [MAX_LINE_LEN]u8 = undefined;
+                var writer = file.writer(io, &buffer);
+                const w = &writer.interface;
+
+                for (1..count_line) |i| {
+                    try w.print("{s}\n", .{lines[i]});
+                }
+                try w.print("{s}", .{lines[count_line]});
+                try w.flush();
             }
-
-            try w.flush();
         } else {
             // it should be line addressing but now it'll just read a number and print that line
             if (fmt.parseInt(u32, line, 10)) |number| {
