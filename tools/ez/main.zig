@@ -1,6 +1,7 @@
 const std = @import("std");
 const Io = std.Io;
 const mem = std.mem;
+const fmt = std.fmt;
 
 const MAX_NUM_LINES = 1024;
 const MAX_LINE_LEN = 1024;
@@ -12,10 +13,6 @@ pub fn main(init: std.process.Init) !void {
 
     // Accessing command line arguments:
     const args = try init.minimal.args.toSlice(arena);
-
-    for (args) |arg| {
-        std.log.info("arg: {s}", .{arg});
-    }
 
     // In order to do I/O operations need an `Io` instance.
     const io = init.io;
@@ -40,9 +37,35 @@ pub fn main(init: std.process.Init) !void {
 
     var lines: [MAX_NUM_LINES][]const u8 = undefined;
     var current_line: u32 = 0;
-    // var count_line = 0; // count line in lines
+    var count_line: u32 = 0; // count line in lines, number of lines in buffer
     var input_mode = false; // the ez editor is either on input mode or command mode
 
+    // read file and copy contents into buffer
+    if (args.len > 1) {
+        const path = args[1];
+
+        if (Io.Dir.openFile(Io.Dir.cwd(), io, path, .{})) |file| {
+            var file_buffer: [MAX_LINE_LEN]u8 = undefined;
+            var file_reader: Io.File.Reader = .init(file, io, &file_buffer);
+            const file_r = &file_reader.interface;
+            while (file_r.takeDelimiterExclusive('\n')) |line| {
+                _ = try file_r.take(1); // ignore '\n'
+                current_line += 1;
+                count_line += 1;
+                lines[current_line] = try arena.dupe(u8, line);
+            } else |err| switch (err) {
+                else => {},
+            }
+        } else |err| switch (err) {
+            error.FileNotFound => {
+                try stderr_writer.print("{s}: Not such file or directory.\n", .{path});
+            },
+            else => {},
+        }
+        try stderr_writer.flush();
+    }
+
+    // the editor always reads
     while (true) {
         const line = stdin_reader.takeDelimiterExclusive('\n') catch return; // ignore the endline do we want the line before \n or \r\n?
         _ = stdin_reader.take(1) catch return; // move the seek past the \n
@@ -52,16 +75,34 @@ pub fn main(init: std.process.Init) !void {
                 input_mode = false;
             } else {
                 current_line += 1;
-
+                count_line += 1;
                 lines[current_line] = try arena.dupe(u8, line);
             }
-        } else if (isCommand(line, "q")) {
+        } else if (isCommand(line, "q")) { // quit ez
             break;
-        } else if (isCommand(line, "a")) {
+        } else if (isCommand(line, "a")) { // append
             input_mode = true;
-        } else if (isCommand(line, "i")) {
+        } else if (isCommand(line, "i")) { // insert
             input_mode = true;
+        } else if (isCommand(line, "p")) {
+            try stdout_writer.print("{s}\n", .{lines[current_line]});
+        } else if (isCommand(line, "w")) { // save
+
+        } else {
+            // it should be line addressing but now it'll just read a number and print that line
+            if (fmt.parseInt(u32, line, 10)) |number| {
+                if (number > 0 and number <= count_line) {
+                    current_line = number;
+                    try stdout_writer.print("{s}\n", .{lines[current_line]});
+                }
+            } else |err| switch (err) {
+                else => {
+                    try stdout_writer.print("?\n", .{});
+                },
+            }
         }
+
+        try stdout_writer.flush();
     }
 
     // const name = stdin_reader.takeDelimiterExclusive('\n') catch |err| blk: switch (err) {
