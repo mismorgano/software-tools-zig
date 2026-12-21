@@ -41,10 +41,12 @@ pub fn main(init: std.process.Init) !void {
     var input_mode = false; // the ez editor is either on input mode or command mode
 
     // read file and copy contents into buffer
+    var filename: ?[]const u8 = null;
     if (args.len > 1) {
         const path = args[1];
+        filename = try arena.dupe(u8, path);
 
-        if (Io.Dir.openFile(Io.Dir.cwd(), io, path, .{})) |file| {
+        if (Io.Dir.openFile(Io.Dir.cwd(), io, path, .{})) |file| { // this is the job of the e command
             var file_buffer: [MAX_LINE_LEN]u8 = undefined;
             var file_reader: Io.File.Reader = .init(file, io, &file_buffer);
             const file_r = &file_reader.interface;
@@ -86,8 +88,27 @@ pub fn main(init: std.process.Init) !void {
             input_mode = true;
         } else if (isCommand(line, "p")) {
             try stdout_writer.print("{s}\n", .{lines[current_line]});
-        } else if (isCommand(line, "w")) { // save
+        } else if (mem.startsWith(u8, line, "w")) { // save
 
+            const path = mem.trimStart(u8, line[1..], " ");
+
+            if (path.len == 0 or mem.eql(u8, line[1..], path)) {
+                try stdout_writer.print("?\n", .{});
+                try stdout_writer.flush();
+                continue;
+            }
+            const file = try Io.Dir.createFile(Io.Dir.cwd(), io, path, .{ .exclusive = false });
+            defer file.close(io);
+
+            var buffer: [MAX_LINE_LEN]u8 = undefined;
+            var writer = file.writer(io, &buffer);
+            const w = &writer.interface;
+
+            for (1..count_line + 1) |i| {
+                try w.print("{s}\n", .{lines[i]});
+            }
+
+            try w.flush();
         } else {
             // it should be line addressing but now it'll just read a number and print that line
             if (fmt.parseInt(u32, line, 10)) |number| {
