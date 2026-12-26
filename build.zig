@@ -96,6 +96,16 @@ pub fn build(b: *std.Build) void {
         }),
     });
 
+    // add copy executable
+    const copy_exe = b.addExecutable(.{
+        .name = "copy",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("tools/copy.zig"),
+            .target = target,
+            .optimize = optimize,
+        }),
+    });
+
     // This declares intent for the executable to be installed into the
     // install prefix when running `zig build` (i.e. when executing the default
     // step). By default the install prefix is `zig-out/` but can be overridden
@@ -110,6 +120,8 @@ pub fn build(b: *std.Build) void {
     const run_step = b.step("run", "Run the app");
     const ez_step = b.step("ez", "Build the ez editor");
     const ez_run_step = b.step("rez", "Run the ez editor");
+
+    const copy_run_step = b.step("copy", "Run the copy tool");
 
     // This creates a RunArtifact step in the build graph. A RunArtifact step
     // invokes an executable compiled by Zig. Steps will only be executed by the
@@ -126,17 +138,24 @@ pub fn build(b: *std.Build) void {
     const run_ez = b.addRunArtifact(ez_exe);
     ez_run_step.dependOn(&run_ez.step);
 
+    const run_copy = b.addRunArtifact(copy_exe);
+    copy_run_step.dependOn(&run_copy.step);
+
     // By making the run step depend on the default step, it will be run from the
     // installation directory rather than directly from within the cache directory.
     run_cmd.step.dependOn(b.getInstallStep());
 
     run_ez.step.dependOn(b.getInstallStep());
 
+    run_copy.step.dependOn(b.getInstallStep());
+
     // This allows the user to pass arguments to the application in the build
     // command itself, like this: `zig build run -- arg1 arg2 etc`
     run_cmd.addPassthruArgs();
 
     run_ez.addPassthruArgs();
+
+    run_copy.addPassthruArgs();
 
     // Creates an executable that will run `test` blocks from the provided module.
     // Here `mod` needs to define a target, which is why earlier we made sure to
