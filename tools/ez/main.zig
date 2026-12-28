@@ -42,6 +42,11 @@ pub fn main(init: std.process.Init) !void {
 
     // read file and copy contents into buffer
     var filename: ?[]const u8 = null;
+    try stdout_writer.print("{d}", .{args.len});
+    for (args) |arg| {
+        try stdout_writer.print("{s}\n", .{arg});
+    }
+    try stdout_writer.flush();
     if (args.len > 1) {
         const path = args[1];
         filename = try arena.dupe(u8, path);
@@ -68,8 +73,13 @@ pub fn main(init: std.process.Init) !void {
     }
 
     // the editor always reads
+    var j: u32 = 0;
     while (true) {
-        const line = stdin_reader.takeDelimiterExclusive('\n') catch return; // ignore the endline do we want the line before \n or \r\n?
+        const line = try stdin_reader.takeDelimiterExclusive('\n'); // ignore the endline do we want the line before \n or \r\n?
+
+        try stdout_writer.print("{d} times\n", .{j});
+        try stdout_writer.print("{s} \n", .{line});
+        j += 1;
         _ = stdin_reader.take(1) catch return; // move the seek past the \n
 
         if (input_mode) {
