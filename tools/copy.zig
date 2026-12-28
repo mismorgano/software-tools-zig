@@ -27,21 +27,13 @@ pub fn main(init: std.process.Init) !void {
 
     try stderr_writer.print("", .{});
 
-    while (stdin_reader.takeDelimiterExclusive('\n')) |line| {
-
-        // for each line we need to get rid of the "endLine" character/s
-        const endLine = stdin_reader.take(1) catch |err| switch (err) {
-            error.EndOfStream => continue,
-            error.ReadFailed => return err,
-        };
-
+    while (stdin_reader.takeDelimiterInclusive('\n')) |line| {
         const lineView = try unicode.Utf8View.init(line);
         var it = lineView.iterator();
         while (it.nextCodepoint()) |codepoint| {
             try stdout_writer.print("{u}", .{codepoint});
         }
 
-        try stdout_writer.print("{s}", .{endLine});
         try stdout_writer.flush();
     } else |err| switch (err) {
         error.EndOfStream => {
