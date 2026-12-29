@@ -37,6 +37,9 @@ pub fn getCharacter(reader: *Io.Reader) ![]u8 {
 // putcf put a character to a file
 // putstr put string in file
 // This should be implemented trough a writer
+pub fn putString(writer: *Io.Writer, s: []u8) !void {
+    try writer.print("{s}", .{s});
+}
 
 // remove (file), it's implemented in std as delete
 

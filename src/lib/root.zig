@@ -1,6 +1,6 @@
 //! By convention, root.zig is the root source file when making a package.
 const std = @import("std");
-const prim = @import("primitives.zig");
+pub const prim = @import("primitives.zig");
 const Io = std.Io;
 const Reader = Io.Reader;
 
