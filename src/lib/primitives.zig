@@ -20,7 +20,7 @@ const testing = std.testing;
 // This should be implemented trough a reader
 /// Get one character from reader,
 /// only utf-8 encoded strings
-pub fn getCharacter(reader: *Io.Reader) ![]u8 {
+pub fn getCharacter(reader: *Io.Reader) error{ ReadFailed, EndOfStream }![]const u8 {
     const first_byte = try reader.peekByte();
     const length_in_bytes = unicode.utf8ByteSequenceLength(first_byte) catch unreachable;
     const slice = try reader.take(length_in_bytes);
@@ -37,7 +37,7 @@ pub fn getCharacter(reader: *Io.Reader) ![]u8 {
 // putcf put a character to a file
 // putstr put string in file
 // This should be implemented trough a writer
-pub fn putString(writer: *Io.Writer, s: []u8) !void {
+pub fn putString(writer: *Io.Writer, s: []const u8) error{WriteFailed}!void {
     try writer.print("{s}", .{s});
 }
 
