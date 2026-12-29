@@ -1,7 +1,9 @@
 //! By convention, root.zig is the root source file when making a package.
 const std = @import("std");
+const prim = @import("primitives.zig");
 const Io = std.Io;
 const Reader = Io.Reader;
+
 const testing = std.testing;
 /// This is a documentation comment to explain the `printAnotherMessage` function below.
 ///
@@ -28,4 +30,8 @@ test "takeDelimiterExclusive" {
     //
     //     try testing.expectEqualStrings("", try r.takeDelimiterExclusive('\n'));
     try testing.expectEqualStrings("😀", try r.takeDelimiterExclusive('\n'));
+}
+
+test "all" {
+    _ = prim;
 }
