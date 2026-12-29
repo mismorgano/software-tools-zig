@@ -103,6 +103,9 @@ pub fn build(b: *std.Build) void {
             .root_source_file = b.path("tools/copy.zig"),
             .target = target,
             .optimize = optimize,
+            .imports = &.{
+                .{ .name = "tlib", .module = tools_mod },
+            },
         }),
     });
 

@@ -1,8 +1,10 @@
 const std = @import("std");
+const prim = @import("tlib").prim;
+const mem = std.mem;
 const Io = std.Io;
-const MAX_LINE_LEN = 1024;
-
 const unicode = std.unicode;
+
+const MAX_LINE_LEN = 1024;
 
 pub fn main(init: std.process.Init) !void {
     // This is appropriate for anything that lives as long as the process.
@@ -27,22 +29,11 @@ pub fn main(init: std.process.Init) !void {
 
     try stderr_writer.print("", .{});
 
-    while (stdin_reader.takeDelimiterExclusive('\n')) |line| {
-
-        // for each line we need to get rid of the "endLine" character/s
-        const endLine = stdin_reader.take(1) catch |err| switch (err) {
-            error.EndOfStream => "",
-            error.ReadFailed => return err,
-        };
-
-        const lineView = try unicode.Utf8View.init(line);
-        var it = lineView.iterator();
-        while (it.nextCodepoint()) |codepoint| {
-            try stdout_writer.print("{u}", .{codepoint});
+    while (prim.getCharacter(stdin_reader)) |char| {
+        try prim.putString(stdout_writer, char);
+        if (mem.eql(u8, char, "\n")) {
+            try stdout_writer.flush(); // print each (buffered) line
         }
-
-        try stdout_writer.print("{s}", .{endLine});
-        try stdout_writer.flush();
     } else |err| switch (err) {
         error.EndOfStream => {
             // what
