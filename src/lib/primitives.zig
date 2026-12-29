@@ -18,45 +18,15 @@ const testing = std.testing;
 // getcf get a character from a file
 // getline
 // This should be implemented trough a reader
-/// get one character from reader
+/// Get one character from reader,
 /// only utf-8 encoded strings
-pub fn getCharacter(reader: *Io.Reader) !void {
-    //     var buffer: [4]u8 = undefined;
-    //
-    //     const first_byte = reader.peekByte();
-    //     unicode.utf8ByteSequenceLength(first_byte);
-    // unicode.code
-    // for (0..4 + 1) |i| {
-    //     buffer[i] = try reader.peek(1);
-    //     if(unicode.utf8)
-    // }
-    return try getNextCodepoint(reader);
-}
-
-fn getNextCodepoint(reader: *Io.Reader) ![]u8 {
+pub fn getCharacter(reader: *Io.Reader) ![]u8 {
     const first_byte = try reader.peekByte();
     const length_in_bytes = unicode.utf8ByteSequenceLength(first_byte) catch unreachable;
-    return try reader.take(length_in_bytes);
-    // return unicode.utf8Decode(slice) catch unreachable;
-    // return if (unicode.utf8ByteSequenceLength(first_byte)) |length_in_bytes| switch (length_in_bytes) {
-    //     1 => try reader.take(1),
-    //     2 => try unicode.utf8Decode2((try reader.take(2))[0..2].*),
-    //     3 => try unicode.utf8Decode3(try reader.take(3)),
-    //     4 => try unicode.utf8Decode4(try reader.take(4)),
-    //     else => unreachable,
-    // } else |err| {
-    //     return err;
-    // };
+    const slice = try reader.take(length_in_bytes);
+    return slice;
 }
 
-test "get next character" {
-    var r: Io.Reader = .fixed("a€bè😀");
-    try testing.expectEqualStrings("a", try getNextCodepoint(&r));
-    try testing.expectEqualStrings("€", try getNextCodepoint(&r));
-    try testing.expectEqualStrings("b", try getNextCodepoint(&r));
-    try testing.expectEqualStrings("è", try getNextCodepoint(&r));
-    try testing.expectEqualStrings("😀", try getNextCodepoint(&r));
-}
 // message should be a simple print
 
 // nargs number of command line arguments trough juicy main
@@ -72,3 +42,12 @@ test "get next character" {
 
 // seek position file access pointer
 // I don't understand this function but maybe due to an ancient way to handling files
+
+test "get next character" {
+    var r: Io.Reader = .fixed("a€bè😀");
+    try testing.expectEqualStrings("a", try getCharacter(&r));
+    try testing.expectEqualStrings("€", try getCharacter(&r));
+    try testing.expectEqualStrings("b", try getCharacter(&r));
+    try testing.expectEqualStrings("è", try getCharacter(&r));
+    try testing.expectEqualStrings("😀", try getCharacter(&r));
+}
