@@ -22,12 +22,17 @@ pub fn main(init: std.process.Init) !void {
 
 fn lineCount(reader: *Io.Reader) !usize {
     var count: usize = 0;
+    if (reader.peekByte()) |_| { // if the first line doesn't contain an endline \n
+        count += 1;
+    } else |err| {
+        return err;
+    }
     return while (prim.getCharacter(reader)) |char| {
         if (mem.eql(u8, char, "\n")) {
             count += 1;
         }
     } else |err| switch (err) {
-        error.EndOfStream => if (reader.bufferedLen() > 0) count + 1 else count,
+        error.EndOfStream => count,
         else => {
             return err;
         },
