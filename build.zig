@@ -121,6 +121,18 @@ pub fn build(b: *std.Build) void {
         }),
     });
 
+    const linecount_exe = b.addExecutable(.{
+        .name = "linecount",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("tools/linecount.zig"),
+            .target = target,
+            .optimize = optimize,
+            .imports = &.{
+                .{ .name = "tlib", .module = tools_mod },
+            },
+        }),
+    });
+
     // This declares intent for the executable to be installed into the
     // install prefix when running `zig build` (i.e. when executing the default
     // step). By default the install prefix is `zig-out/` but can be overridden
@@ -139,6 +151,8 @@ pub fn build(b: *std.Build) void {
     const copy_run_step = b.step("copy", "Run the copy tool");
 
     const charcount_run_step = b.step("charcount", "Run the charcount tool");
+
+    const linecount_run_step = b.step("linecount", "Run the linecount tool.");
 
     // This creates a RunArtifact step in the build graph. A RunArtifact step
     // invokes an executable compiled by Zig. Steps will only be executed by the
@@ -161,6 +175,9 @@ pub fn build(b: *std.Build) void {
     const run_charcount = b.addRunArtifact(charcount_exe);
     charcount_run_step.dependOn(&run_charcount.step);
 
+    const run_linecount = b.addRunArtifact(linecount_exe);
+    linecount_run_step.dependOn(&run_linecount.step);
+
     // By making the run step depend on the default step, it will be run from the
     // installation directory rather than directly from within the cache directory.
     run_cmd.step.dependOn(b.getInstallStep());
@@ -171,6 +188,8 @@ pub fn build(b: *std.Build) void {
 
     run_charcount.step.dependOn(b.getInstallStep());
 
+    run_linecount.step.dependOn(b.getInstallStep());
+
     // This allows the user to pass arguments to the application in the build
     // command itself, like this: `zig build run -- arg1 arg2 etc`
     run_cmd.addPassthruArgs();
@@ -180,6 +199,8 @@ pub fn build(b: *std.Build) void {
     run_copy.addPassthruArgs();
 
     run_charcount.addPassthruArgs();
+
+    run_linecount.addPassthruArgs();
 
     // Creates an executable that will run `test` blocks from the provided module.
     // Here `mod` needs to define a target, which is why earlier we made sure to
